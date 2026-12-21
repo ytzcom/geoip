@@ -88,6 +88,15 @@ auth checks run inside the container (`docker exec geoip-api …`), so they work
 regardless of whether a host port is published. In CI, the target comes from the
 `DEPLOY_TARGET` repo variable (defaults to `npm`).
 
+Moving a host that runs the `prod` stack to `npm` is done once by hand, from the
+`api-server/` directory, before the first `--target npm` deploy:
+
+```bash
+docker compose -f docker-compose.npm.yml --env-file secrets/.env up -d --remove-orphans
+# once https://<domain>/health answers through NPM:
+docker network disconnect api-server_geoip-network nginx-proxy-manager
+```
+
 ### Environment configuration (dotenv.ca — optional)
 
 `deploy/docker-deploy.sh` provisions the API's `.env` in one of two ways:

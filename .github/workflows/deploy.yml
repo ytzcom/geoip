@@ -169,8 +169,6 @@ jobs:
           export DOTENV_TOKEN="${{ secrets.DOTENV_TOKEN }}"
           export DOCKERHUB_USERNAME="${{ secrets.DOCKERHUB_USERNAME }}"
           export DOCKERHUB_PASSWORD="${{ secrets.DOCKERHUB_PASSWORD }}"
-          # Compose target for this host (nginx-proxy-manager). Override via the
-          # DEPLOY_TARGET repo variable if a host uses the bundled-nginx 'prod' stack.
           DEPLOY_TARGET="${{ vars.DEPLOY_TARGET || 'npm' }}"
 
           # Handle deployment

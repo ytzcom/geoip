@@ -8,8 +8,8 @@ set -e
 DEPLOY_DIR="${DEPLOY_DIR:-/data/sites/live_projects/geoip-api}"
 REPO_URL="${REPO_URL:-git@github.com:ytzcom/geoip.git}"
 BRANCH="${BRANCH:-main}"
-DEPLOY_TARGET="${DEPLOY_TARGET:-prod}"   # prod | npm  (override with --target)
-COMPOSE_FILE="${COMPOSE_FILE:-}"         # resolved from DEPLOY_TARGET below; explicit env override wins
+DEPLOY_TARGET="${DEPLOY_TARGET:-prod}"   # prod | npm
+COMPOSE_FILE="${COMPOSE_FILE:-}"
 DOCKER_IMAGE="${DOCKER_IMAGE:-ytzcom/geoip-api:latest}"
 DOTENV_TOKEN="${DOTENV_TOKEN:-}"
 # Optional dotenv.ca integration. Override DOTENV_API_URL to point at your own
@@ -53,7 +53,8 @@ USAGE
 # Parse arguments
 while [ $# -gt 0 ]; do
     case "$1" in
-        --target)   DEPLOY_TARGET="$2"; shift 2 ;;
+        --target)   [ $# -ge 2 ] || { log_error "--target needs a value"; usage; exit 2; }
+                    DEPLOY_TARGET="$2"; shift 2 ;;
         --target=*) DEPLOY_TARGET="${1#*=}"; shift ;;
         -h|--help)  usage; exit 0 ;;
         *)          log_error "Unknown argument: $1"; usage; exit 2 ;;
@@ -368,8 +369,7 @@ monitor_download_progress() {
     fi
 }
 
-# Query an API path from inside the container. Works even when no host port is
-# published (e.g. behind nginx-proxy-manager). $1 = path; prints body, returns 0 on 2xx.
+# GET an API path from inside the container; prints body, returns 0 on 2xx.
 api_get() {
     docker exec geoip-api python -c "import sys, requests
 try:
@@ -478,9 +478,9 @@ if [ -f "secrets/.env" ]; then
     # Extract first API key from .env file
     API_KEY=$(grep "^API_KEYS=" secrets/.env | cut -d'=' -f2 | cut -d',' -f1)
     if [ -n "$API_KEY" ]; then
-        AUTH_TEST=$(docker exec geoip-api python -c "import requests
+        AUTH_TEST=$(docker exec -e API_KEY="$API_KEY" geoip-api python -c "import os, requests
 try:
-    print(requests.get('http://localhost:8080/auth', headers={'X-API-Key': '$API_KEY'}, timeout=5).status_code)
+    print(requests.get('http://localhost:8080/auth', headers={'X-API-Key': os.environ['API_KEY']}, timeout=5).status_code)
 except Exception:
     print('000')" 2>/dev/null)
         if [ "$AUTH_TEST" = "200" ]; then
